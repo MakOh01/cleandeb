@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE_ISO="\${1:?Usage: build-iso.sh SOURCE.iso OUTPUT.iso}"
-OUTPUT_ISO="\${2:?Usage: build-iso.sh SOURCE.iso OUTPUT.iso}"
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE_ISO="${1:?Usage: build-iso.sh SOURCE.iso OUTPUT.iso}"
+OUTPUT_ISO="${2:?Usage: build-iso.sh SOURCE.iso OUTPUT.iso}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 TREE="$WORK/iso"
 trap 'rm -rf "$WORK"' EXIT
@@ -24,7 +24,7 @@ import re
 import sys
 root = Path(sys.argv[1])
 changed = []
-suffix = " locale=en_US.UTF-8 keymap=us"
+suffix = " locale=en_US.UTF-8 keymap=us preseed/file=/cdrom/preseed.cfg"
 for path in root.rglob("*"):
     if not path.is_file() or path.suffix.lower() not in {".cfg", ".txt"}:
         continue
@@ -63,7 +63,7 @@ import re
 import sys
 p = Path(sys.argv[1])
 s = p.read_text(encoding="utf-8")
-suffix = " locale=en_US.UTF-8 keymap=us"
+suffix = " locale=en_US.UTF-8 keymap=us preseed/file=/cdrom/preseed.cfg"
 s2 = re.sub(r"(?m)^(\s*(?:linux|linuxefi)\s+[^\n]*)(\n|$)",
     lambda m: m.group(1) if "locale=en_US.UTF-8" in m.group(1) else m.group(1) + suffix + m.group(2), s)
 if s2 == s:
@@ -82,11 +82,11 @@ mkdir -p "$(dirname "$OUTPUT_ISO")"
 rm -f "$OUTPUT_ISO"
 ARGS=(-indev "$SOURCE_ISO" -outdev "$OUTPUT_ISO" -boot_image any replay)
 while IFS= read -r -d '' file; do
-  rel="\${file#"$TREE"/}"
+  rel="${file#"$TREE"/}"
   ARGS+=(-map "$file" "/$rel")
 done < <(find "$TREE" -type f \( -name '*.cfg' -o -name '*.txt' -o -name 'efi.img' -o -name 'preseed.cfg' \) -print0)
 ARGS+=(-commit)
-xorriso "\${ARGS[@]}" >/dev/null
+xorriso "${ARGS[@]}" >/dev/null
 
 echo "Verifying output ISO and boot catalog..."
 xorriso -indev "$OUTPUT_ISO" -report_el_torito plain >/dev/null
