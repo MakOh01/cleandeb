@@ -1,0 +1,72 @@
+name: Build CleanDeb ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Debian Installer source image
+        required: true
+        type: choice
+        options:
+          - trixie-rc3
+        default: trixie-rc3
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/**"
+      - "preseed.cfg"
+      - ".github/workflows/build-iso.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleandeb-iso-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Debian Installer Trixie RC 3 (AMD64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install ISO tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso mtools python3
+
+      - name: Download Debian Installer Trixie RC 3
+        env:
+          SOURCE_DIR: https://get.debian.org/images/.trixie_di_rc3/debian-cd/amd64/iso-cd
+          ISO_NAME: debian-trixie-DI-rc3-amd64-netinst.iso
+        run: |
+          set -euo pipefail
+          mkdir -p downloads dist
+          curl --fail --location --retry 3 "$SOURCE_DIR/$ISO_NAME" -o "downloads/$ISO_NAME"
+          curl --fail --location --retry 3 "$SOURCE_DIR/SHA256SUMS" -o downloads/SHA256SUMS
+          cd downloads
+          grep -E "[[:space:]]$ISO_NAME$" SHA256SUMS > source-checksum.txt
+          test -s source-checksum.txt
+          sha256sum --check source-checksum.txt
+
+      - name: Build English-US ISO
+        run: |
+          chmod +x scripts/build-iso.sh
+          scripts/build-iso.sh \
+            downloads/debian-trixie-DI-rc3-amd64-netinst.iso \
+            dist/cleandeb-trixie-rc3-amd64.iso
+
+      - name: Upload ISO and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleandeb-trixie-rc3-amd64
+          path: |
+            dist/cleandeb-trixie-rc3-amd64.iso
+            dist/cleandeb-trixie-rc3-amd64.iso.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
