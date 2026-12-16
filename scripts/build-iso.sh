@@ -15,6 +15,8 @@ done
 mkdir -p "$TREE"
 echo "Extracting source ISO..."
 xorriso -osirrox on -indev "$SOURCE_ISO" -extract / "$TREE" >/dev/null
+# ISO files may be extracted with read-only permissions; make the working copy editable.
+chmod -R u+rwX "$TREE"
 install -m 0644 "$ROOT/preseed.cfg" "$TREE/preseed.cfg"
 
 # Add locale and keyboard parameters to installer kernel command lines.
