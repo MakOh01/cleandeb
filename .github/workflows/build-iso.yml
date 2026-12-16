@@ -41,7 +41,7 @@ jobs:
 
       - name: Download Debian Installer Trixie RC 3
         env:
-          SOURCE_DIR: https://get.debian.org/images/.trixie_di_rc3/debian-cd/amd64/iso-cd
+          SOURCE_DIR: https://cloudfront.debian.net/cdimage/trixie_di_rc3/amd64/iso-cd
           ISO_NAME: debian-trixie-DI-rc3-amd64-netinst.iso
         run: |
           set -euo pipefail
